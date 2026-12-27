@@ -240,11 +240,14 @@ def menu_code(base):
     return data + code + b"".join(parts) + work + b"\xC3", entry
 
 
-# --- 窓の大きさ([Display] の WindowWidth。ウィンドウ版だけ) ---
+# --- 窓の大きさ([Display] の WindowPixels。ウィンドウ版だけ) ---
 # 設定は窓を作った直後、Direct3D の準備の前に読まれる。そこで窓の中身を指定の幅と 4:3 の高さにする。
 # 大きさが変わる様子が見えないよう、窓は隠して作り、大きさを決めてから表示する。
 SIZE_CAVE = 0x457B80
-SIZE_MIN, SIZE_MAX = 320, 3840  # この範囲の外なら、作ったときの大きさのまま
+SIZE_MIN, SIZE_MAX = 320, 3840  # 画面の実際のドット数。この範囲の外なら、標準の大きさ
+IAT_GET_DC, IAT_RELEASE_DC = 0x458248, 0x45824C
+IAT_GET_DEVICE_CAPS, IAT_GET_SYSTEM_METRICS = 0x458024, 0x458238
+IAT_GET_MODULE, IAT_GET_PROC = 0x458180, 0x458098
 IAT_GET_WINDOW_RECT = 0x458258
 IAT_SET_WINDOW_POS = 0x45821C
 IAT_SHOW_WINDOW = 0x458270
@@ -255,9 +258,16 @@ STYLE_FRAME, STYLE_VISIBLE = 0x82C80000, 0x10000000
 
 def size_code():
     """(コード全体, 入口の VA)。esi=設定ファイルのパス。ebx と edi は壊す。"""
-    data = b"WindowWidth\0" + b"Display\0"
+    data = b"WindowPixels\0" + b"Display\0"
     data += b"\xCC" * (-len(data) % 16)
     hwnd = b"\xFF\x35" + _d(HWND_VAR)                      # push [窓]
+    # 標準の幅 = 1280 x 拡大率。高さが画面に収まるまで 320 ずつ縮める(640 まで)
+    auto = (bytes.fromhex("6A00") + _call(IAT_GET_DC) + bytes.fromhex("8BF8" "6A58" "57") +
+            _call(IAT_GET_DEVICE_CAPS) + bytes.fromhex("8BD8" "57" "6A00") + _call(IAT_RELEASE_DC) +
+            bytes.fromhex("6A01") + _call(IAT_GET_SYSTEM_METRICS) +
+            bytes.fromhex("8D0C9B" "C1E902" "2BC1" "8BF8"    # edi = 画面の高さ - 120 x 拡大率
+                          "6BC328" "99" "B903000000" "F7F9"  # eax = 1280 x 拡大率
+                          "8D0C40" "C1E902" "3BCF" "7E0E" "3D80020000" "7E07" "2D40010000" "EBE8"))
     work = (bytes.fromhex("83E0FC" "8BD8" "8D3C40" "C1EF02") +  # ebx=幅(4 の倍数); edi=幅*3/4
             bytes.fromhex("83EC20" "8BC4" "50") + hwnd + _call(IAT_GET_WINDOW_RECT) +
             bytes.fromhex("8D442410" "50") + hwnd + _call(IAT_GET_CLIENT_RECT) +
@@ -266,12 +276,30 @@ def size_code():
                           "8B4C240C" "2B4C2404" "2B4C241C" "03CF") +
             bytes.fromhex("6A16" "51" "50" "6A00" "6A00" "6A00") + hwnd +  # 位置と前後関係はそのまま
             _call(IAT_SET_WINDOW_POS) + bytes.fromhex("83C420"))
-    code = (b"\x56" + b"\x6A\x00" + b"\x68" + _d(SIZE_CAVE) + b"\x68" + _d(SIZE_CAVE + 12) +
+    code = (b"\x56" + b"\x6A\x00" + b"\x68" + _d(SIZE_CAVE) + b"\x68" + _d(SIZE_CAVE + 13) +
             _call(IAT_GET_PROFILE_INT) + b"\x8D\x88" + struct.pack("<i", -SIZE_MIN) +
-            b"\x81\xF9" + _d(SIZE_MAX - SIZE_MIN) + b"\x77" + bytes([len(work)]) + work +
-            b"\x6A\x05" + hwnd + _call(IAT_SHOW_WINDOW) +       # SW_SHOW。大きさを変えないときも通る
+            b"\x81\xF9" + _d(SIZE_MAX - SIZE_MIN) + b"\x76" + bytes([len(auto)]) + auto + work +
+            b"\x6A\x05" + hwnd + _call(IAT_SHOW_WINDOW) +       # SW_SHOW
             hwnd + _call(IAT_SET_FOREGROUND) + b"\xC3")
     return data + code, SIZE_CAVE + len(data)
+
+
+# --- 高 DPI 対応を宣言する(ウィンドウ版だけ) ---
+# 宣言しないと、dgVoodoo2 が広げた絵を Windows がもう一度伸ばし、細かい文字がつぶれる。
+# 窓を1つも作らないうちに SetProcessDPIAware を呼ぶ。この API がなければ何もしない。
+DPI_CAVE = 0x457D00
+DPI_CALL, REGISTER = 0x4309D9, 0x430BF0     # WinMain の最初の呼び出し(窓クラスの登録)
+
+
+def dpi_code():
+    """(コード全体, 入口の VA)"""
+    data = b"user32.dll\0" + b"SetProcessDPIAware\0"
+    data += b"\xCC" * (-len(data) % 16)
+    code = (b"\x68" + _d(DPI_CAVE) + _call(IAT_GET_MODULE) + bytes.fromhex("85C0" "7414") +
+            b"\x68" + _d(DPI_CAVE + 11) + b"\x50" + _call(IAT_GET_PROC) +
+            bytes.fromhex("85C0" "7402" "FFD0"))
+    at = DPI_CAVE + len(data)
+    return data + code + b"\xE9" + struct.pack("<i", REGISTER - (at + len(code) + 5)), at
 
 
 def pad_buttons(ready):
@@ -360,6 +388,13 @@ def patch_settings(out, ready, mode="window"):
         if any(out[at:at + len(sizer)]):
             raise ValueError("窓の大きさの処理を置く領域が空いていません。")
         out[at:at + len(sizer)] = sizer
+        dpi, entry = dpi_code()
+        at, call = DPI_CAVE - BASE, DPI_CALL - BASE
+        if SIZE_CAVE + len(sizer) > DPI_CAVE or any(out[at:at + len(dpi)]) or \
+                out[call:call + 5] != b"\xE8" + struct.pack("<i", REGISTER - (DPI_CALL + 5)):
+            raise ValueError("起動時の処理が想定と違います。")
+        out[at:at + len(dpi)] = dpi
+        out[call:call + 5] = b"\xE8" + struct.pack("<i", entry - (DPI_CALL + 5))
         at = WINDOW_STYLE - BASE
         if out[at:at + 5] != push32(STYLE_FRAME | STYLE_VISIBLE):
             raise ValueError("窓を作る処理が想定と違います。")
@@ -408,8 +443,8 @@ Camp=%d
 [Display]
 ; メニューバー右側の線 0=元のまま 1=なめらか
 MenuBarSmooth=0
-; 窓の中身の幅。高さは幅の 3/4。0=標準(1266)、320〜3840(画面の拡大率を掛ける前の値)
-WindowWidth=0
+; 窓の中身の幅(画面の実際のドット数)。高さは幅の 3/4。0=標準(画面に合わせる)、320〜3840
+WindowPixels=0
 """ % (STICK_DEFAULT, d["Action"], d["Dash"], d["Ready"], d["Cancel"], d["Camp"])
 
 

@@ -2,10 +2,6 @@
 
 [日本語](README.md)
 
-> **Work in progress.** The windowed version has been played through to the ending
-> (using a test build in which the player takes no damage).
-> The fullscreen version and single-monitor PCs have not been fully tested yet.
-
 A tool that makes **ABYSS BOAT** (Leaf / AQUAPLUS, Japanese) playable on Windows 11.
 It builds a patched copy of your own game in a separate folder. The original game is not modified.
 
@@ -15,15 +11,30 @@ It builds a patched copy of your own game in a separate folder. The original gam
 - Movies that do not play (Indeo 5)
 - A small window that cannot be moved (windowed version; the size is also selectable)
 - Crashes in areas without sound and in the aiming scene
+- Gamepad input being lost when the stick is tilted diagonally
 
 The causes and fixes are described in [docs/TECHNICAL.md](docs/TECHNICAL.md) (Japanese).
+
+## Test status
+
+Tested on one PC with Windows 11 Pro (64-bit). The windowed version worked with both one and two monitors.
+
+| | Windowed | Fullscreen |
+|---|---|---|
+| Startup, text and backgrounds, saving, music | Tested | Earlier build only (2) |
+| Playing through to the ending | Tested (1) | Not tested |
+
+- (1) Using a test build in which the player takes no damage.
+- (2) A build made before the gamepad and aiming fixes, with `--display 2`. The current fullscreen build has not been started yet.
+
+Windows 10 and other PCs have not been tested. **The windowed version is recommended.**
 
 ## Requirements
 
 - An installed copy of ABYSS BOAT
 - Python 3 (tested with 3.10; no extra packages)
 - The [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2/releases) zip (tested with 2.87.8)
-- ffmpeg with Indeo 5 decoding support
+- ffmpeg with Indeo 5 decoding support (`indeo5` should be listed by `ffmpeg -decoders`)
 - About 500 MB of free disk space
 
 ## Usage
@@ -35,6 +46,12 @@ python tools\make_win11.py --game "C:\Games\AbyssBoat" --out "C:\Games\AbyssBoat
 
 Then start `AbyssBoat_Window.exe` from Explorer.
 
+To change the window size, stick sensitivity, gamepad buttons or menu bar line, double-click `ゲーム設定.pyw`
+in the output folder (the screen is in Japanese), or edit `[Pad]` and `[Display]` in `AbyssBoat.INI`.
+Changes take effect the next time the game starts.
+
+### Options
+
 | Option | Meaning |
 |---|---|
 | `--mode window` | Windowed (default) |
@@ -43,16 +60,15 @@ Then start `AbyssBoat_Window.exe` from Explorer.
 | `--ready-button rb` | On Xbox-style gamepads, ready the weapon with RB instead of the Menu button |
 | `--display 2` | Make Direct3D use the second display (default: 1) |
 
-To change the settings, double-click `ゲーム設定.pyw` in the output folder (the screen is in Japanese),
-or edit `[Pad]` and `[Display]` in `AbyssBoat.INI`.
-
 If the original folder contains save data (`SAVEFILE.DAT`), it is copied as well.
 
 ## Notes
 
 - Only the exact version of `AbyssBoat.exe` that was tested is supported. With any other version the tool stops without creating anything.
 - Antivirus software may block the patched exe.
-- Quit with EXIT on the title menu.
+- Quit with EXIT on the title menu. The window's close button may not work.
+- ENTER may not respond on the menu right after startup. Click with the mouse instead.
+- The in-game gamepad configuration screen does not open. Use `ゲーム設定.pyw` instead.
 
 ## Not included
 

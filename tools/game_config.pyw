@@ -14,10 +14,9 @@ from tkinter import messagebox, ttk
 READY_DEFAULT = 6               # 「武器を構える」の標準。make_win11.py が指定に合わせて書き換える
 STICK_KEY, STICK_DEFAULT, STICK_MIN, STICK_MAX = "StickPress", 50, 10, 90
 SMOOTH_KEY = "MenuBarSmooth"    # 0=元のまま 1=なめらか
-SIZE_KEY = "WindowWidth"        # 窓の中身の幅(拡大率を掛ける前)。0=標準
+SIZE_KEY = "WindowPixels"       # 窓の中身の幅(画面の実際のドット数)。0=標準
 SIZE_MIN, SIZE_MAX = 320, 3840
-SIZE_STANDARD = (1266, 946)     # 標準の窓の中身
-SIZE_FRAME = (60, 83)           # 窓の最初の位置(40, 40)と、枠・タイトルバーの分
+SIZE_POS, SIZE_FRAME = 40, (20, 43)     # 窓の最初の位置と、枠・タイトルバーの分(拡大率を掛ける前)
 BUTTON_MAX = 12
 ACTIONS = (("Action", "決定・攻撃", 1), ("Dash", "ダッシュ", 2),
            ("Ready", "武器を構える", READY_DEFAULT),
@@ -97,7 +96,7 @@ def save(path, values):
 
 # --- 窓の大きさの選択肢 ---
 def main_screen():
-    """(拡大率, 作業領域の幅, 高さ)。ゲームの窓は、いつもメインの画面に出る。"""
+    """(拡大率, 作業領域の幅, 高さ, 画面の高さ)。ゲームの窓は、いつもメインの画面に出る。"""
     user32, gdi32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
     user32.GetDC.restype = ctypes.c_void_p
     gdi32.GetDeviceCaps.argtypes = [ctypes.c_void_p, ctypes.c_int]
@@ -107,22 +106,30 @@ def main_screen():
     user32.ReleaseDC(None, dc)
     area = (ctypes.c_long * 4)()
     user32.SystemParametersInfoW(0x30, 0, area, 0)      # SPI_GETWORKAREA
-    return scale, area[2] - area[0], area[3] - area[1]
+    return scale, area[2] - area[0], area[3] - area[1], user32.GetSystemMetrics(1)
 
 
-def size_choices(scale, width, height, current=0):
+def standard_width(scale, screen):
+    """標準の窓の幅。ゲームと同じ計算。"""
+    dpi = round(scale * 96)
+    width = dpi * 40 // 3
+    while width * 3 // 4 > screen - dpi * 5 // 4 and width > 640:
+        width -= 320
+    return width // 4 * 4
+
+
+def size_choices(scale, width, height, screen, current=0):
     """[(設定の値, 表示)]。元の 640x480 の何倍かで、画面に収まるものだけを並べる。"""
-    shown = lambda w, h: "%d×%d" % (round(w * scale), round(h * scale))
-    choices = [(0, "標準(%s)" % shown(*SIZE_STANDARD))]
+    shown = lambda w: "%d×%d" % (w, w * 3 // 4)
+    choices = [(0, "標準(%s)" % shown(standard_width(scale, screen)))]
     for half in range(2, 25):                           # 1 倍から 0.5 倍きざみ
-        w = round(640 * half / 2 / scale / 4) * 4       # ゲームは 4 の倍数に切り下げる
+        w = 320 * half
         h = w * 3 // 4
-        if SIZE_MIN <= w <= SIZE_MAX and (w + SIZE_FRAME[0]) * scale <= width and \
-                (h + SIZE_FRAME[1]) * scale <= height:
-            choices.append((w, "%g倍(%s)" % (half / 2, shown(w, h))))
+        if SIZE_MIN <= w <= SIZE_MAX and w + SIZE_POS + SIZE_FRAME[0] * scale <= width and \
+                h + SIZE_POS + SIZE_FRAME[1] * scale <= height:
+            choices.append((w, "%g倍(%s)" % (half / 2, shown(w))))
     if current not in [value for value, _ in choices]:
-        w = current // 4 * 4
-        choices.append((current, "今の設定(%s)" % shown(w, w * 3 // 4)))
+        choices.append((current, "今の設定(%s)" % shown(current // 4 * 4)))
     return choices
 
 
