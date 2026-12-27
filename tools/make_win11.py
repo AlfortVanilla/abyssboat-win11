@@ -61,8 +61,31 @@ def game_config_source(ready):
     return text.replace(old, b"READY_DEFAULT = %d " % patch_exe.READY_NUMBER[ready])
 
 
+def find_ffmpeg(path):
+    """ffmpeg の絶対パス。Indeo 5 を読めることも確かめる。"""
+    found = os.path.abspath(path) if os.path.isfile(path) else shutil.which(path)
+    if not found:
+        raise ValueError("ffmpeg が見つかりません: %s" % path)
+    try:
+        listing = subprocess.run([found, "-v", "error", "-decoders"], check=True, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 creationflags=convert_movies.NO_WINDOW).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        raise ValueError("ffmpeg を実行できません: %s (%s)" % (found, e))
+    if b" indeo5 " not in listing:
+        raise ValueError("この ffmpeg は Indeo 5 の動画を読めません: %s" % found)
+    return found
+
+
 def make(a):
     exe = os.path.join(a.game, "AbyssBoat.exe")
+    # コピーを始める前に、足りないものを調べる
+    if not os.path.isfile(exe):
+        raise ValueError("AbyssBoat.exe が見つかりません。--game の場所を確かめてください: %s" % a.game)
+    if not glob.glob(os.path.join(a.game, "movie", "*.avi")):
+        raise ValueError("ゲームのフォルダに movie フォルダの動画がありません: %s" % a.game)
+    if not os.path.isfile(a.dgvoodoo):
+        raise ValueError("dgVoodoo2 の zip が見つかりません: %s" % a.dgvoodoo)
     with open(exe, "rb") as f:
         new_exe = patch_exe.build(f.read(), a.mode, a.display, ready=a.ready_button,
                                   settings=a.settings)
@@ -71,10 +94,21 @@ def make(a):
         print("[注意] dgVoodoo2 が確認済みの 2.87.8 と違います。このまま続けます。")
     conf = edit_conf(conf, conf_values(a.mode))
     if os.path.exists(a.out):
-        raise ValueError("出力先がすでにあります: %s" % a.out)
+        raise ValueError("出力先がすでにあります。別の名前にするか、いらなければ消してください: %s" % a.out)
+    ffmpeg = find_ffmpeg(a.ffmpeg)
 
-    print("ゲームデータをコピーしています...")
     os.makedirs(a.out)
+    try:
+        fill(a, ffmpeg, new_exe, dll, conf)
+    except BaseException:
+        shutil.rmtree(a.out, ignore_errors=True)    # 今作ったフォルダだけ。作りかけを残さない
+        raise
+    print("完成しました。起動するファイル: %s" % os.path.join(a.out, EXE_NAME[a.mode]))
+
+
+def fill(a, ffmpeg, new_exe, dll, conf):
+    """新しく作ったフォルダに、必要なものをすべて入れる。"""
+    print("ゲームデータをコピーしています...")
     data = glob.glob(os.path.join(a.game, "*.PAK"))
     if not data:
         raise ValueError("PAK ファイルが見つかりません: %s" % a.game)
@@ -91,14 +125,13 @@ def make(a):
             f.write(game_config_source(a.ready_button))
 
     print("動画を変換しています...")
-    convert_movies.convert_all(a.ffmpeg, os.path.join(a.game, "movie"),
+    convert_movies.convert_all(ffmpeg, os.path.join(a.game, "movie"),
                                os.path.join(a.out, "movie"), a.mode)
 
     for name, blob in (("dgv8.dll", dll), ("D3D8.dll", dll),
                        ("dgVoodoo.conf", conf.encode("utf-8")), (EXE_NAME[a.mode], new_exe)):
         with open(os.path.join(a.out, name), "xb") as f:
             f.write(blob)
-    print("完成しました。起動するファイル: %s" % os.path.join(a.out, EXE_NAME[a.mode]))
 
 
 def main():

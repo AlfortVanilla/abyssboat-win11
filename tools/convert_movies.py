@@ -15,6 +15,8 @@ import struct
 import subprocess
 import sys
 
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)     # 画面から使うとき、黒い窓を出さない
+
 
 def read_header(path):
     """AVI ヘッダから (FOURCC, 幅, 高さ, コマ数) を読む。"""
@@ -34,7 +36,7 @@ def convert(ffmpeg, src, dst, mode):
     if mode == "fullscreen":
         cmd += ["-vf", "pad=856:480:108:0:black"]
     cmd += ["-c:v", "mjpeg", "-q:v", "2", "-pix_fmt", "yuvj420p", "-c:a", "copy", dst]
-    subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL)
+    subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
     before, after = read_header(src), read_header(dst)
     if after[0] != b"MJPG" or before[3] != after[3]:
         raise ValueError("%s: 変換結果が正しくありません (%r -> %r)" % (dst, before, after))

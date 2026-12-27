@@ -5,6 +5,8 @@
 **ABYSS BOAT**(Leaf / AQUAPLUS)を Windows 11 で遊べるようにするツールです。
 手持ちのゲームから、対応版を別のフォルダに作ります。元のゲームは変更しません。
 
+**初めての人は、[かんたん手順書](docs/GUIDE.md)をどうぞ。** 必要なものの入手から起動まで、順番に説明しています。
+
 ## 直るもの
 
 - 文字や背景の表示崩れ
@@ -33,12 +35,19 @@ Windows 10 と、ほかの PC では確認していません。**ウィンドウ
 ## 必要なもの
 
 - インストール済みの ABYSS BOAT
-- Python 3(3.10 で確認。追加のパッケージは不要)
+- Python 3(3.10 と 3.14 で確認。追加のパッケージは不要)
 - [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2/releases) の zip(2.87.8 で確認)
 - ffmpeg(Indeo 5 を読めるもの。`ffmpeg -decoders` の一覧に `indeo5` があれば使えます)
 - 空き容量 約 500MB
 
 ## 使い方
+
+`かんたん作成.pyw` をダブルクリックし、画面でゲームなどの場所を選んで「作成する」を押します。
+ウィンドウ版ができます。詳しくは[かんたん手順書](docs/GUIDE.md)を見てください。
+
+### コマンドで作る場合
+
+全画面版を作るときや、細かく指定したいときは、コマンドを使います。
 
 ```bat
 python tools\make_win11.py --game "C:\Games\AbyssBoat" --out "C:\Games\AbyssBoat_Win11" ^

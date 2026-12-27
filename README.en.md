@@ -5,6 +5,8 @@
 A tool that makes **ABYSS BOAT** (Leaf / AQUAPLUS, Japanese) playable on Windows 11.
 It builds a patched copy of your own game in a separate folder. The original game is not modified.
 
+A step-by-step guide for beginners is available in Japanese: [docs/GUIDE.md](docs/GUIDE.md).
+
 ## What it fixes
 
 - Garbled text and backgrounds
@@ -33,12 +35,19 @@ Windows 10 and other PCs have not been tested. **The windowed version is recomme
 ## Requirements
 
 - An installed copy of ABYSS BOAT
-- Python 3 (tested with 3.10; no extra packages)
+- Python 3 (tested with 3.10 and 3.14; no extra packages)
 - The [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2/releases) zip (tested with 2.87.8)
 - ffmpeg with Indeo 5 decoding support (`indeo5` should be listed by `ffmpeg -decoders`)
 - About 500 MB of free disk space
 
 ## Usage
+
+Double-click `かんたん作成.pyw`, choose the files on the screen (in Japanese) and press the button at the bottom.
+It creates the windowed version. The dgVoodoo2 and ffmpeg zip files can be used without extracting them.
+
+### Command line
+
+Use the command line for the fullscreen version or for more options.
 
 ```bat
 python tools\make_win11.py --game "C:\Games\AbyssBoat" --out "C:\Games\AbyssBoat_Win11" ^
