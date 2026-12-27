@@ -36,8 +36,13 @@ Windows 10 と、ほかの PC では確認していません。**ウィンドウ
 
 - インストール済みの ABYSS BOAT
 - Python 3(3.10 と 3.14 で確認。追加のパッケージは不要)
+  — このツールを動かすために使います。
 - [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2/releases) の zip(2.87.8 で確認)
-- ffmpeg(Indeo 5 を読めるもの。`ffmpeg -decoders` の一覧に `indeo5` があれば使えます)
+  — 昔のゲームの描画の命令(Direct3D 8)を、今の Windows 向けに通訳するソフトです。文字や背景の崩れを直し、
+  絵を窓や画面の大きさに広げます。できあがったゲームのフォルダに入り、遊ぶときに毎回働きます。
+- [ffmpeg](https://www.gyan.dev/ffmpeg/builds/)(普通の配布版で大丈夫です。7.1.1 の essentials で確認)
+  — 動画を変換するソフトです。ゲームの動画は Indeo 5 という古い形式で、今の Windows では再生できないため、
+  作るときに1回だけ使って変換します。Indeo 5 を読めるかどうかは、ツールが自動で調べます。
 - 空き容量 約 500MB
 
 ## 使い方

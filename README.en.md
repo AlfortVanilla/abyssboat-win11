@@ -35,9 +35,13 @@ Windows 10 and other PCs have not been tested. **The windowed version is recomme
 ## Requirements
 
 - An installed copy of ABYSS BOAT
-- Python 3 (tested with 3.10 and 3.14; no extra packages)
-- The [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2/releases) zip (tested with 2.87.8)
-- ffmpeg with Indeo 5 decoding support (`indeo5` should be listed by `ffmpeg -decoders`)
+- Python 3 (tested with 3.10 and 3.14; no extra packages), which runs this tool
+- The [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2/releases) zip (tested with 2.87.8).
+  It translates the drawing commands of old games (Direct3D 8) for current Windows. Here it fixes the garbled
+  text and backgrounds and scales the picture. It is placed in the output folder and runs whenever you play.
+- [ffmpeg](https://www.gyan.dev/ffmpeg/builds/) (a regular build is fine; tested with 7.1.1 essentials).
+  The game's movies use Indeo 5, an old format that current Windows cannot play. ffmpeg is used once, while building,
+  to convert them. The tool checks that your build can read Indeo 5.
 - About 500 MB of free disk space
 
 ## Usage
