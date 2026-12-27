@@ -21,11 +21,12 @@ Tested on one PC with Windows 11 Pro (64-bit). The windowed version worked with 
 
 | | Windowed | Fullscreen |
 |---|---|---|
-| Startup, text and backgrounds, saving, music | Tested | Earlier build only (2) |
-| Playing through to the ending | Tested (1) | Not tested |
+| Startup, opening movie, loading a save, moving around | Tested | Tested |
+| Mouse position, gamepad controls | Tested | Tested |
+| Changes made in the settings screen, aiming scene | Tested | Not tested |
+| Playing through to the ending | Tested (*) | Not tested |
 
-- (1) Using a test build in which the player takes no damage.
-- (2) A build made before the gamepad and aiming fixes, with `--display 2`. The current fullscreen build has not been started yet.
+(*) Using a test build in which the player takes no damage.
 
 Windows 10 and other PCs have not been tested. **The windowed version is recommended.**
 
