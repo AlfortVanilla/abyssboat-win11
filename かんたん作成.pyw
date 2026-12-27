@@ -35,7 +35,7 @@ except ImportError:
 TITLE = "ABYSS BOAT かんたん作成"
 DGV_PAGE = "https://github.com/dege-diosg/dgVoodoo2/releases/tag/v2.87.8"
 FFMPEG_PAGE = "https://www.gyan.dev/ffmpeg/builds/"
-OUT_NAME = "AbyssBoat_Win11"
+OUT_NAMES = {"window": "AbyssBoat_Win11", "fullscreen": "AbyssBoat_Fullscreen"}
 FREE_NEEDED = 600 * 1024 * 1024
 MOVIES = 15
 GOOD, BAD, PLAIN = "#070", "#b00", "#555"
@@ -130,11 +130,11 @@ def check_out(path):
     return True, "ここに新しく作ります。元のゲームはそのまま残ります。"
 
 
-def free_name(parent):
+def free_name(parent, mode):
     """parent の中で、まだ使われていない作成先の名前。"""
-    path, n = os.path.join(parent, OUT_NAME), 2
+    path, n = os.path.join(parent, OUT_NAMES[mode]), 2
     while os.path.exists(path):
-        path, n = os.path.join(parent, "%s_%d" % (OUT_NAME, n)), n + 1
+        path, n = os.path.join(parent, "%s_%d" % (OUT_NAMES[mode], n)), n + 1
     return os.path.normpath(path)
 
 
@@ -153,7 +153,7 @@ class Lines:
         pass
 
 
-def create(game, dgv, ffmpeg, out):
+def create(game, dgv, ffmpeg, out, mode):
     """対応版を作り、起動する exe の場所を返す。"""
     with tempfile.TemporaryDirectory() as temp:
         if os.path.basename(ffmpeg).lower() != "ffmpeg.exe":
@@ -165,8 +165,8 @@ def create(game, dgv, ffmpeg, out):
             ffmpeg = target
         make_win11.make(argparse.Namespace(
             game=os.path.dirname(game), out=out, dgvoodoo=dgv, ffmpeg=ffmpeg,
-            mode="window", display=1, settings="ini", ready_button="menu"))
-    return os.path.join(out, make_win11.EXE_NAME["window"])
+            mode=mode, display=1, settings="ini", ready_button="menu"))
+    return os.path.join(out, make_win11.EXE_NAME[mode])
 
 
 # --- 画面 ---
@@ -174,12 +174,13 @@ class App:
     ROWS = (("game", "1. ゲーム", "AbyssBoat.exe", "選ぶ", None),
             ("dgv", "2. dgVoodoo2", "画面を映すためのソフト", "選ぶ", DGV_PAGE),
             ("ffmpeg", "3. ffmpeg", "動画を変換するソフト", "選ぶ", FFMPEG_PAGE),
-            ("out", "4. 作る場所", "", "変える", None))
+            ("out", "5. 作る場所", "", "変える", None))
+    MODES = (("window", "ウィンドウ(おすすめ)"), ("fullscreen", "全画面(メインの画面に表示)"))
     CHECKS = {"game": check_game, "dgv": check_dgv, "ffmpeg": check_ffmpeg, "out": check_out}
 
     def __init__(self, root):
         self.root, self.queue, self.running, self.done = root, queue.Queue(), False, None
-        self.paths = {"game": "", "dgv": "", "ffmpeg": "", "out": free_name("C:\\Games")}
+        self.paths = {"game": "", "dgv": "", "ffmpeg": "", "out": free_name("C:\\Games", "window")}
         self.labels, self.notes, self.buttons, self.ok = {}, {}, [], {}
         root.title(TITLE)
         root.resizable(False, False)
@@ -187,7 +188,14 @@ class App:
         frame.grid()
         ttk.Label(frame, text="Windows 11 で遊べる ABYSS BOAT を作ります。元のゲームは変更しません。").grid(
             row=0, column=0, sticky="w", pady=(0, 10))
-        for n, (key, title, about, button, page) in enumerate(self.ROWS, 1):
+        self.mode = tk.StringVar(value="window")
+        box = ttk.LabelFrame(frame, text="4. 表示のしかた", padding=(10, 6))
+        box.grid(row=4, column=0, sticky="ew", pady=4)
+        for n, (mode, label) in enumerate(self.MODES):
+            radio = ttk.Radiobutton(box, text=label, value=mode, variable=self.mode, command=self.change_mode)
+            radio.grid(row=0, column=n, padx=(0, 24))
+            self.buttons.append(radio)
+        for n, (key, title, about, button, page) in zip((1, 2, 3, 5), self.ROWS):
             box = ttk.LabelFrame(frame, text=title + ("  (%s)" % about if about else ""), padding=(10, 6))
             box.grid(row=n, column=0, sticky="ew", pady=4)
             box.columnconfigure(0, weight=1)
@@ -204,11 +212,11 @@ class App:
                 ttk.Button(bar, text="配布ページを開く", width=14,
                            command=lambda p=page: webbrowser.open(p)).grid(row=0, pady=(0, 4))
         self.message = ttk.Label(frame, wraplength=640)
-        self.message.grid(row=5, column=0, sticky="w", pady=(10, 6))
+        self.message.grid(row=6, column=0, sticky="w", pady=(10, 6))
         self.bar = ttk.Progressbar(frame, maximum=MOVIES + 2)
-        self.bar.grid(row=6, column=0, sticky="ew")
+        self.bar.grid(row=7, column=0, sticky="ew")
         self.start_button = ttk.Button(frame, text="作成する", command=self.start)
-        self.start_button.grid(row=7, column=0, pady=(12, 0), ipadx=24, ipady=4)
+        self.start_button.grid(row=8, column=0, pady=(12, 0), ipadx=24, ipady=4)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind("<FocusIn>", lambda e: e.widget is root and self.search())
         self.search()
@@ -241,10 +249,15 @@ class App:
     def say(self, text, color="#333"):
         self.message.config(text=text, foreground=color)
 
+    def change_mode(self):
+        """作る場所の名前を、表示のしかたに合わせる。親フォルダはそのまま。"""
+        self.paths["out"] = free_name(os.path.dirname(self.paths["out"]), self.mode.get())
+        self.refresh()
+
     def choose(self, key):
         if key == "out":
             path = filedialog.askdirectory(parent=self.root, title="どこに作りますか?")
-            path = path and free_name(path)
+            path = path and free_name(path, self.mode.get())
         else:
             kinds = {"game": [("ABYSS BOAT", "AbyssBoat.exe")],
                      "dgv": [("dgVoodoo2 の zip", "*.zip")],
@@ -264,13 +277,13 @@ class App:
             b.config(state="disabled")
         self.bar.config(value=0)
         self.say("始めています...")
-        threading.Thread(target=self.work, args=(dict(self.paths),), daemon=True).start()
+        threading.Thread(target=self.work, args=(dict(self.paths), self.mode.get()), daemon=True).start()
         self.root.after(100, self.poll)
 
-    def work(self, p):
+    def work(self, p, mode):
         try:
             with contextlib.redirect_stdout(Lines(lambda line: self.queue.put(("line", line)))):
-                self.queue.put(("done", create(p["game"], p["dgv"], p["ffmpeg"], p["out"])))
+                self.queue.put(("done", create(p["game"], p["dgv"], p["ffmpeg"], p["out"], mode)))
         except PermissionError as e:
             self.queue.put(("error", "書き込めませんでした。「作る場所」を変えてみてください。\n\n%s" % e))
         except subprocess.CalledProcessError:

@@ -47,11 +47,12 @@ Windows 10 and other PCs have not been tested. **The windowed version is recomme
 ## Usage
 
 Double-click `かんたん作成.pyw`, choose the files on the screen (in Japanese) and press the button at the bottom.
-It creates the windowed version. The dgVoodoo2 and ffmpeg zip files can be used without extracting them.
+You can create the windowed version (recommended) or the fullscreen version. The dgVoodoo2 and ffmpeg zip files can be used without extracting them.
 
 ### Command line
 
-Use the command line for the fullscreen version or for more options.
+Use the command line for more options, such as using the second display.
+Here `--ffmpeg` needs `ffmpeg.exe` itself, extracted from the zip.
 
 ```bat
 python tools\make_win11.py --game "C:\Games\AbyssBoat" --out "C:\Games\AbyssBoat_Win11" ^
