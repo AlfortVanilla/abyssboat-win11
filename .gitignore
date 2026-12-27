@@ -1,0 +1,24 @@
+# 実行ファイル・DLL(ゲーム本体と dgVoodoo2 は再配布しない)
+*.exe
+*.dll
+*.zip
+*.7z
+
+# ゲームの著作物 — 絶対にコミットしないこと
+*.avi
+*.pak
+*.PAK
+SAVEFILE.DAT
+AbyssBoat.INI
+
+# dgVoodoo2 の設定は配布 zip から作る
+dgVoodoo.conf
+
+# Python
+__pycache__/
+*.pyc
+
+# 解析の途中生成物・個人環境の情報が入りうるもの
+*.dmp
+*.log
+*.bak
